@@ -142,7 +142,9 @@ module Grntest
     private
     def execute_groonga_script(result)
       create_temporary_directory do |directory_path|
-        if @tester.database_path
+        if not @tester.use_database?
+          db_path = nil
+        elsif @tester.database_path
           db_path = Pathname(@tester.database_path).expand_path
         else
           db_dir = directory_path + "db"
@@ -205,7 +207,7 @@ module Grntest
     end
 
     def run_groonga(context, &block)
-      unless @tester.database_path
+      if @tester.use_database? and @tester.database_path.nil?
         create_empty_database(context.db_path.to_s)
       end
 
@@ -247,9 +249,7 @@ module Grntest
               "--output-fd", output_fd.to_s,
             ]
           end
-          command_line += [
-            context.relative_db_path.to_s,
-          ]
+          command_line << context.relative_db_path.to_s if context.db_path
           pid = Process.spawn(env, *command_line, spawn_options)
           executor = Executors::StandardIOExecutor.new(groonga_input,
                                                        groonga_output,
@@ -524,9 +524,14 @@ call (int)chdir("#{context.temporary_directory_path}")
           "--port", port.to_s,
           "--protocol", "http",
           "-s",
-          context.relative_db_path.to_s,
         ]
+        command_line << context.relative_db_path.to_s if context.db_path
       when "groonga-httpd", "groonga-nginx"
+        if context.db_path.nil?
+          raise Error.new("#{@tester.testee} requires database path: " +
+                          "--database=#{Tester::MEMORY_DATABASE_PATH} " +
+                          "isn't supported")
+        end
         command_line = command_command_line(@tester.groonga_httpd,
                                             context,
                                             spawn_options)

@@ -707,6 +707,30 @@ test. Normally, grntest uses a new empty database for test.
 `--database` option is very useful for testing against existing
 database.
 
+You can use `:memory:` as `PATH` to run Groonga without database path:
+
+```
+% grntest --database :memory: ...
+```
+
+Normally, grntest creates a new empty database by `groonga -n` in a
+separated process and runs Groonga with the created database. With
+`:memory:`, grntest doesn't create a database and runs Groonga
+without database path. This is useful for testing Groonga with a
+backend that can't share a database between processes such as memory
+backend. Groonga that supports memory backend uses it for this
+case. Old Groonga uses an anonymous database for this case. You can't
+create any objects such as tables in an anonymous database.
+
+If you want to use an existing database at `:memory:` path, use
+`./:memory:` instead.
+
+You can't use `:memory:` with `--testee=groonga-httpd` and
+`--testee=groonga-nginx`.
+
+Tests that use `#{db_path}` or `#{db_directory}` are omitted with
+`:memory:`.
+
 ### `--groonga`
 
 ### `--groonga-httpd`

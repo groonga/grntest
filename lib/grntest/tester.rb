@@ -1,4 +1,4 @@
-# Copyright (C) 2012-2024  Sutou Kouhei <kou@clear-code.com>
+# Copyright (C) 2012-2026  Sutou Kouhei <kou@clear-code.com>
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -22,6 +22,8 @@ require "grntest/test-suites-runner"
 
 module Grntest
   class Tester
+    MEMORY_DATABASE_PATH = ":memory:"
+
     class << self
       def run(argv=nil)
         argv ||= ARGV.dup
@@ -29,6 +31,13 @@ module Grntest
         catch do |tag|
           parser = create_option_parser(tester, tag)
           targets = parser.parse!(argv)
+          unless tester.use_database?
+            case tester.testee
+            when "groonga-httpd", "groonga-nginx"
+              parser.abort("--database=#{MEMORY_DATABASE_PATH} " +
+                           "isn't supported with --testee=#{tester.testee}")
+            end
+          end
           tester.run(*targets)
         end
       end
@@ -134,8 +143,16 @@ module Grntest
         parser.on("--database=PATH",
                   "Use existing database at PATH " +
                     "instead of creating a new database",
+                  "Use #{MEMORY_DATABASE_PATH} to run Groonga " +
+                    "without database path",
                   "(creating a new database)") do |path|
-          tester.database_path = path
+          if path == MEMORY_DATABASE_PATH
+            tester.database_path = nil
+            tester.use_database = false
+          else
+            tester.database_path = path
+            tester.use_database = true
+          end
         end
 
         parser.on("--diff=DIFF",
@@ -363,6 +380,7 @@ module Grntest
     attr_accessor :read_timeout
     attr_writer :valgrind_gen_suppressions
     attr_writer :reporter, :keep_database, :use_color
+    attr_writer :use_database
     attr_writer :stop_on_failure
     attr_writer :suppress_omit_log
     attr_writer :suppress_backtrace
@@ -391,6 +409,7 @@ module Grntest
       @testee = "groonga"
       @base_directory = Pathname(".")
       @database_path = nil
+      @use_database = true
       @reporter = nil
       @n_workers = guess_n_cores
       @output = $stdout
@@ -443,6 +462,10 @@ module Grntest
 
     def keep_database?
       @keep_database
+    end
+
+    def use_database?
+      @use_database
     end
 
     def use_color?
