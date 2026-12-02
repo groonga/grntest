@@ -108,6 +108,7 @@ module Grntest
       @worker = worker
       @max_n_columns = MAX_N_COLUMNS
       @id = nil
+      @leaked = false
     end
 
     def run
@@ -119,6 +120,7 @@ module Grntest
         execute_groonga_script(result)
       end
       normalize_actual_result(result)
+      @leaked = result.leaked?
       result.expected = read_expected_result
       case result.status
       when :success
@@ -141,6 +143,13 @@ module Grntest
       @worker.on_test_finish(result)
 
       succeeded
+    end
+
+    # This may be true even when the test fails. The test status
+    # is "failure" when both of output mismatch and memory leak
+    # are detected.
+    def leaked?
+      @leaked
     end
 
     private

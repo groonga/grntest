@@ -1,4 +1,4 @@
-# Copyright (C) 2012-2018  Kouhei Sutou <kou@clear-code.com>
+# Copyright (C) 2012-2026  Sutou Kouhei <kou@clear-code.com>
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -179,6 +179,9 @@ module Grntest
 
           runner = TestRunner.new(@tester, self)
           return true if runner.run
+          # Memory leak isn't a flaky failure. We should not ignore
+          # it even if the next try isn't leaked.
+          return false if runner.leaked?
 
           if n < @tester.n_retries and not interruptted?
             @result.cancel_test_failure(test_name)
