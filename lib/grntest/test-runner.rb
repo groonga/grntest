@@ -98,6 +98,10 @@ module Grntest
 
   class TestRunner
     MAX_N_COLUMNS = 79
+    # Groonga uses ":memory:" as its database path for no database
+    # path case. We normalize it to the default database path for
+    # sharing expected results with normal (disk) mode.
+    NORMALIZED_MEMORY_DATABASE_PATH = "db/db"
 
     def initialize(tester, worker)
       @tester = tester
@@ -636,8 +640,10 @@ http {
         when :output
           normalized_result << normalize_output(content, options)
         when :error
+          content = normalize_memory_database_path(content)
           normalized_result << normalize_error(content)
         when :query
+          content = normalize_memory_database_path(content)
           normalized_result << normalize_raw_content(content)
         when :n_leaked_objects
           result.n_leaked_objects = content
@@ -661,14 +667,44 @@ http {
       when "json", "msgpack"
         normalize_output_structured(type, content, options)
       when "apache-arrow"
-        normalize_apache_arrow_content(content, options)
+        normalized = normalize_apache_arrow_content(content, options)
+        normalize_memory_database_path(normalized)
       when "xml"
         normalized_xml = normalize_output_xml(content, options)
+        normalized_xml = normalize_memory_database_path(normalized_xml)
         normalize_raw_content(normalized_xml)
       when "groonga-command"
-        normalize_raw_content(content.chomp)
+        normalize_raw_content(normalize_memory_database_path(content.chomp))
       else
-        normalize_raw_content(content)
+        normalize_raw_content(normalize_memory_database_path(content))
+      end
+    end
+
+    def normalize_memory_database_path(content)
+      return content if @tester.use_database?
+      content.gsub(Tester::MEMORY_DATABASE_PATH,
+                   NORMALIZED_MEMORY_DATABASE_PATH)
+    end
+
+    def normalize_memory_database_path_recursive(value)
+      return value if @tester.use_database?
+      case value
+      when String
+        normalize_memory_database_path(value)
+      when Array
+        value.collect do |element|
+          normalize_memory_database_path_recursive(element)
+        end
+      when Hash
+        normalized_value = {}
+        value.each do |key, element|
+          normalized_key = normalize_memory_database_path_recursive(key)
+          normalized_value[normalized_key] =
+            normalize_memory_database_path_recursive(element)
+        end
+        normalized_value
+      else
+        value
       end
     end
 
@@ -686,8 +722,12 @@ http {
       begin
         response = ResponseParser.parse(content, type)
       rescue ParseError
-        return $!.message
+        return normalize_memory_database_path($!.message)
       end
+      # This must be done before JSON.generate because the
+      # normalized output length is used for choosing the output
+      # format.
+      response = normalize_memory_database_path_recursive(response)
 
       if response.is_a?(Hash)
         normalized_response =
