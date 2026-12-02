@@ -128,6 +128,7 @@ module Grntest
     end
 
     def relative_db_path
+      return nil if @db_path.nil?
       @db_path.relative_path_from(@temporary_directory_path)
     end
 
