@@ -731,6 +731,12 @@ You can't use `:memory:` with `--testee=groonga-httpd` and
 Tests that use `#{db_path}` or `#{db_directory}` are omitted with
 `:memory:`.
 
+Groonga uses `:memory:` as its database path for this case. grntest
+normalizes `:memory:` in outputs, logs and query logs to `db/db` that
+is the database path in the normal mode. So you can share expected
+results with the normal mode. For example, `:memory:.0000100` is
+normalized to `db/db.0000100`.
+
 ### `--groonga`
 
 ### `--groonga-httpd`
