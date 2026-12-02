@@ -168,7 +168,7 @@ module Grntest
       def expand_variables(string)
         if @context.db_path.nil? and
             /\#\{db_(?:path|directory)\}/.match?(string)
-          omit("database path is required")
+          omit("require database path")
         end
         expander = VariableExpander.new(@context)
         expander.expand(string)
@@ -619,6 +619,12 @@ module Grntest
         end
       end
 
+      def execute_directive_require_database_path(line, content, options)
+        if @context.db_path.nil?
+          omit("require database path")
+        end
+      end
+
       def execute_directive(parser, line, content)
         command, *options = Shellwords.split(content)
         case command
@@ -690,6 +696,8 @@ module Grntest
           execute_directive_require_os(line, content, options)
         when "require-cpu"
           execute_directive_require_cpu(line, content, options)
+        when "require-database-path"
+          execute_directive_require_database_path(line, content, options)
         else
           log_input(line)
           log_error("#|e| unknown directive: <#{command}>")

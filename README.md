@@ -439,6 +439,32 @@ Example:
 new_excelent_command
 ```
 
+#### `require-database-path`
+
+Usage:
+
+```
+#@require-database-path
+```
+
+Omit the test when Groonga runs without database path. This is the
+case when `--database=:memory:` is specified.
+
+Commands before this directive are executed. So you should put this
+directive at the beginning of the test.
+
+You can use this for tests that can't be run without database
+path. For example, Groonga disables WAL without database path
+because WAL requires files. So you can use this for WAL tests.
+
+Example:
+
+```
+# WAL is disabled without database path.
+#@require-database-path
+# Tests for WAL...
+```
+
 #### `add-important-log-levels`
 
 Usage:
