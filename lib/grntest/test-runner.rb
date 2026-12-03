@@ -220,13 +220,12 @@ module Grntest
     end
 
     def run_groonga(context, &block)
-      if @tester.use_database? and @tester.database_path.nil?
-        create_empty_database(context.db_path.to_s)
-      end
-
       catch do |tag|
         context.abort_tag = tag
         begin
+          if @tester.use_database? and @tester.database_path.nil?
+            create_empty_database(context.db_path.to_s)
+          end
           case @tester.interface
           when "stdio"
             run_groonga_stdio(context, &block)
@@ -618,26 +617,40 @@ http {
     end
 
     def create_empty_database(db_path)
-      output_file = Tempfile.new("create-empty-database")
-      env = {
-        "GRN_FMALLOC_PROB" => nil,
-      }
-      options = {}
-      create_database_command = [@tester.groonga]
-      if Platform.windows?
-        options[:out] = output_file
-      else
-        options[output_file.fileno] = output_file.fileno
-        create_database_command += [
-          "--output-fd", output_file.fileno.to_s,
-        ]
+      Tempfile.create("create-empty-database") do |output_file|
+        Tempfile.create("create-empty-database-error") do |error_output_file|
+          env = {
+            "GRN_FMALLOC_PROB" => nil,
+          }
+          options = {
+            err: error_output_file,
+          }
+          create_database_command = [@tester.groonga]
+          if Platform.windows?
+            options[:out] = output_file
+          else
+            options[output_file.fileno] = output_file.fileno
+            create_database_command += [
+              "--output-fd", output_file.fileno.to_s,
+            ]
+          end
+          create_database_command += [
+            "-n", db_path,
+            "shutdown",
+          ]
+          succeeded = system(env, *create_database_command, options)
+          unless succeeded
+            error_output_file.rewind
+            error_output = error_output_file.read.strip
+            message = "failed to create an empty database: <#{db_path}>"
+            if succeeded.nil?
+              message << ": failed to run: <#{@tester.groonga}>"
+            end
+            message << ": #{error_output}" unless error_output.empty?
+            raise Error.new(message)
+          end
+        end
       end
-      create_database_command += [
-        "-n", db_path,
-        "shutdown",
-      ]
-      system(env, *create_database_command, options)
-      output_file.close(true)
     end
 
     def normalize_actual_result(result)
