@@ -45,9 +45,26 @@ module Grntest
       end
 
       def ensure_groonga_ready
-        @input.print("status\n")
-        @input.flush
+        begin
+          @input.print("status\n")
+          @input.flush
+        rescue SystemCallError
+          raise Error.new("groonga exited before it got ready: " +
+                          "failed to send <status>: #{$!.message}")
+        end
+        timeout = @context.timeout
+        timeout = nil if timeout.zero?
+        unless IO.select([@output], [], [], timeout)
+          raise Error.new("groonga didn't respond to status " +
+                          "in #{timeout}s")
+        end
         @raw_status_response = @output.gets
+        if @raw_status_response.nil?
+          raise Error.new("groonga exited before it got ready")
+        end
+      rescue Error
+        log_error(extract_important_messages(read_all_log))
+        raise
       end
 
       def create_sub_executor(context)
