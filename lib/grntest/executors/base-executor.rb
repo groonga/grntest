@@ -166,10 +166,6 @@ module Grntest
       end
 
       def expand_variables(string)
-        if @context.db_path.nil? and
-            /\#\{db_(?:path|directory)\}/.match?(string)
-          omit("require database path")
-        end
         expander = VariableExpander.new(@context)
         expander.expand(string)
       end
@@ -276,9 +272,7 @@ module Grntest
       end
 
       def omit(reason)
-        @output_type = "raw"
-        log_output("omit: #{reason}")
-        @context.omit
+        @context.omit(reason)
       end
 
       def execute_directive_add_important_log_levels(line, content, options)
