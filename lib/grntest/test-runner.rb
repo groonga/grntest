@@ -226,6 +226,9 @@ module Grntest
           if @tester.use_database? and @tester.database_path.nil?
             create_empty_database(context.db_path.to_s)
           end
+          if context.db_path.nil? and wal_enabled?(context)
+            context.omit("WAL isn't supported without database path")
+          end
           case @tester.interface
           when "stdio"
             run_groonga_stdio(context, &block)
@@ -236,6 +239,11 @@ module Grntest
           context.result << [:error, "#{error.class}: #{error}", {}]
         end
       end
+    end
+
+    def wal_enabled?(context)
+      wal_role = extract_custom_env(context)["GRN_WAL_ROLE"]
+      not (wal_role.nil? or wal_role.empty? or wal_role == "none")
     end
 
     def run_groonga_stdio(context)
