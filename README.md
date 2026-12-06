@@ -757,9 +757,9 @@ You can't use `:memory:` with `--testee=groonga-httpd` and
 Tests that use `#{db_path}` or `#{db_directory}` are omitted with
 `:memory:`.
 
-Tests that enable WAL by `#$GRN_WAL_ROLE=...` are also omitted with
-`:memory:`. Because Groonga doesn't support WAL without database
-path.
+Tests that enable WAL by `#$GRN_WAL_ROLE=primary` or
+`#$GRN_WAL_ROLE=secondary` are also omitted with `:memory:`. Because
+Groonga doesn't support WAL without database path.
 
 Groonga uses `:memory:` as its database path for this case. grntest
 normalizes `:memory:` in outputs, logs and query logs to `db/db` that

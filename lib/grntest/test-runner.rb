@@ -243,7 +243,7 @@ module Grntest
 
     def wal_enabled?(context)
       wal_role = extract_custom_env(context)["GRN_WAL_ROLE"]
-      not (wal_role.nil? or wal_role.empty? or wal_role == "none")
+      ["primary", "secondary"].include?(wal_role)
     end
 
     def run_groonga_stdio(context)
