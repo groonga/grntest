@@ -1,4 +1,4 @@
-# Copyright (C) 2016-2019  Kouhei Sutou <kou@clear-code.com>
+# Copyright (C) 2016-2026  Sutou Kouhei <kou@clear-code.com>
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -23,9 +23,9 @@ module Grntest
       string.gsub(/\#{(.+?)}/) do |matched|
         case $1
         when "db_path"
-          @context.db_path.to_s
+          db_path.to_s
         when "db_directory"
-          @context.db_path.parent.to_s
+          db_path.parent.to_s
         when "base_directory"
           @context.base_directory.to_s
         when "plugins_directory"
@@ -38,6 +38,13 @@ module Grntest
           matched
         end
       end
+    end
+
+    private
+    def db_path
+      path = @context.db_path
+      @context.omit("require database path") if path.nil?
+      path
     end
   end
 end

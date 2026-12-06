@@ -152,7 +152,10 @@ module Grntest
       end
     end
 
-    def omit
+    def omit(reason=nil)
+      if reason and logging?
+        @result << [:output, "omit: #{reason}", {type: "raw"}]
+      end
       @omitted = true
       abort
     end
