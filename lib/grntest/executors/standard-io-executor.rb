@@ -1,4 +1,4 @@
-# Copyright (C) 2012-2018  Kouhei Sutou <kou@clear-code.com>
+# Copyright (C) 2012-2026  Sutou Kouhei <kou@clear-code.com>
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -36,8 +36,9 @@ module Grntest
             @input.print("\n")
             @input.flush
           rescue SystemCallError
-            message = "failed to write to groonga: <#{command_line}>: #{$!}"
-            raise Error.new(message)
+            raise GroongaExited.new("groonga exited: " +
+                                    "failed to send <#{command.name}>: " +
+                                    $!.message)
           end
           read_output(command)
         end

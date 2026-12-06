@@ -758,6 +758,11 @@ module Grntest
         rescue Timeout::Error
           log_error("# error: timeout (#{timeout}s)")
           @context.error
+        rescue GroongaExited => error
+          # Backtrace isn't useful for this case.
+          log_error("# error: #{error.message}")
+          @context.error
+          @context.abort
         rescue => error
           log_error("# error: #{error.class}: #{error.message}")
           error.backtrace.each do |line|

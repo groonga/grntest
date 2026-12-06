@@ -264,6 +264,8 @@ module Grntest
           end
           command_line << context.relative_db_path.to_s if context.db_path
           pid = Process.spawn(env, *command_line, spawn_options)
+          input_read.close
+          output_write.close
           executor = Executors::StandardIOExecutor.new(groonga_input,
                                                        groonga_output,
                                                        context)
