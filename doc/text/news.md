@@ -1,5 +1,44 @@
 # News
 
+## 1.8.9: 2026-12-07
+
+### Improvements
+
+  * `--database`: Added support for `:memory:`. It runs Groonga
+    without database path. It's useful for testing Groonga with a
+    backend that can't share a database between processes such as
+    memory backend.
+    * `:memory:` in outputs, logs and query logs is normalized to
+      `db/db`. So we can share expected results with the normal mode.
+    * Tests that use `#{db_path}` or `#{db_directory}` are omitted.
+    * Tests that enable WAL by `#$GRN_WAL_ROLE=primary` or
+      `#$GRN_WAL_ROLE=secondary` are omitted.
+
+  * `#@require-database-path`: Added to run tests only when Groonga
+    runs with database path.
+
+  * Changed to report an error when `groonga -n` fails. It's used to
+    create an empty database for each test.
+
+  * stdio: Changed to report an error when `groonga` exits before it
+    gets ready or doesn't respond in `--timeout`.
+
+  * stdio: Changed to stop a test when `groonga` exits. The error is
+    reported without Ruby backtrace.
+
+### Fixes
+
+  * `--n-retries`: Fixed a bug that a test that leaks memory is
+    treated as success when the next try succeeds.
+    [GitHub#8] [Reported by Horimoto Yasuhiro]
+
+  * stdio: Fixed a bug that grntest hangs forever when `groonga` exits
+    before it responds to the first command.
+
+### Thanks
+
+  * Horimoto Yasuhiro
+
 ## 1.8.8: 2026-09-07
 
 ### Improvements
