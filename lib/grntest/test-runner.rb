@@ -158,7 +158,7 @@ module Grntest
         if not @tester.use_database?
           db_path = nil
         elsif @tester.database_path
-          db_path = Pathname(@tester.database_path).expand_path
+          db_path = Pathname(@tester.database_path)
         else
           db_dir = directory_path + "db"
           FileUtils.mkdir_p(db_dir.to_s)
@@ -167,8 +167,8 @@ module Grntest
         context = ExecutionContext.new
         context.temporary_directory_path = directory_path
         context.db_path = db_path
-        context.base_directory = @tester.base_directory.expand_path
-        context.plugins_directory = @tester.plugins_directory.expand_path
+        context.base_directory = @tester.base_directory
+        context.plugins_directory = @tester.plugins_directory
         context.groonga_suggest_create_dataset =
           @tester.groonga_suggest_create_dataset
         context.groonga_synonym_generate =
@@ -199,24 +199,32 @@ module Grntest
     end
 
     def create_temporary_directory
-      path = "tmp/grntest"
-      path << ".#{@worker.id}" if @tester.n_workers > 1
-      FileUtils.rm_rf(path, :secure => true)
-      FileUtils.mkdir_p(path)
+      name = "grntest"
+      name += ".#{@worker.id}" if @tester.n_workers > 1
+      path = @tester.working_directory + "tmp" + name
+      FileUtils.rm_rf(path.to_s, :secure => true)
+      FileUtils.mkdir_p(path.to_s)
       begin
-        yield(Pathname(path).expand_path)
+        yield(path)
       ensure
-        if @tester.keep_database? and File.exist?(path)
-          FileUtils.rm_rf(keep_database_path, :secure => true)
-          FileUtils.mv(path, keep_database_path)
+        if @tester.keep_database? and path.exist?
+          FileUtils.rm_rf(keep_database_path.to_s, :secure => true)
+          FileUtils.mv(path.to_s, keep_database_path.to_s)
         else
-          FileUtils.rm_rf(path, :secure => true)
+          FileUtils.rm_rf(path.to_s, :secure => true)
         end
       end
     end
 
     def keep_database_path
-      test_script_path.to_s.gsub(/\//, ".")
+      working_directory = @tester.working_directory
+      begin
+        relative_path = test_script_path.relative_path_from(working_directory)
+      rescue ArgumentError
+        # test_script_path is on a different drive on Windows.
+        relative_path = test_script_path
+      end
+      working_directory + relative_path.to_s.gsub(/[\/:]/, ".")
     end
 
     def run_groonga(context, &block)

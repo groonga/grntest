@@ -389,6 +389,7 @@ module Grntest
     attr_reader :exclude_test_patterns, :exclude_test_suite_patterns
     attr_accessor :n_retries
     attr_accessor :shutdown_wait_timeout
+    attr_reader :working_directory
     def initialize
       @groonga = "groonga"
       @groonga_httpd = "groonga-httpd"
@@ -407,8 +408,10 @@ module Grntest
       @input_type = "json"
       @output_type = "json"
       @testee = "groonga"
+      @working_directory = nil
       @base_directory = Pathname(".")
       @database_path = nil
+      @plugins_directory = nil
       @use_database = true
       @reporter = nil
       @n_workers = guess_n_cores
@@ -435,6 +438,15 @@ module Grntest
     def run(*targets)
       succeeded = true
       return succeeded if targets.empty?
+
+      # Spawning a process with :chdir changes the current directory of
+      # the whole process temporarily on Windows. Workers may spawn a
+      # process at the same time. So we use only absolute paths in
+      # workers.
+      @working_directory = Pathname.pwd
+      @base_directory = @base_directory.expand_path
+      @database_path = File.expand_path(@database_path) if @database_path
+      @plugins_directory = detect_plugins_directory.expand_path
 
       test_suites = load_tests(*targets)
       run_test_suites(test_suites)
@@ -531,6 +543,11 @@ module Grntest
     end
 
     def plugins_directory
+      @plugins_directory || detect_plugins_directory
+    end
+
+    private
+    def detect_plugins_directory
       groonga_path = Pathname(@groonga)
       unless groonga_path.absolute?
         groonga_path = Pathname(resolve_command_path(@groonga)).expand_path
@@ -545,14 +562,12 @@ module Grntest
       end
     end
 
-    private
     def load_tests(*targets)
       default_group_name = "."
       tests = {default_group_name => []}
       targets.each do |target|
-        target_path = Pathname(target)
+        target_path = Pathname(target).expand_path
         next unless target_path.exist?
-        target_path = target_path.cleanpath
         if target_path.directory?
           load_tests_under_directory(tests, target_path)
         else
@@ -563,8 +578,9 @@ module Grntest
     end
 
     def load_tests_under_directory(tests, test_directory_path)
-      test_file_paths = Pathname.glob(test_directory_path + "**" + "*.test")
-      test_file_paths.each do |test_file_path|
+      test_file_paths = Dir.glob("**/*.test", base: test_directory_path.to_s)
+      test_file_paths.each do |relative_test_file_path|
+        test_file_path = test_directory_path + relative_test_file_path
         directory_path = test_file_path.dirname
         directory = directory_path.relative_path_from(test_directory_path).to_s
         tests[directory] ||= []
