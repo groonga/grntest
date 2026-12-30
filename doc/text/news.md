@@ -1,5 +1,22 @@
 # News
 
+## 1.9.0: 2026-12-31
+
+### Improvements
+
+  * `--keep-database`: Changed to use the path relative to the
+    current directory for the kept directory name even when an
+    absolute test path is specified.
+
+### Fixes
+
+  * Fixed a bug that a test may fail with "No such file or directory"
+    on Windows when multiple workers are used. Workers now use only
+    absolute paths.
+
+  * Fixed a bug that tests aren't found when the path of a test
+    directory includes glob special characters such as `[`.
+
 ## 1.8.9: 2026-12-07
 
 ### Improvements
